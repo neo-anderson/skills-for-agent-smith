@@ -6,14 +6,14 @@ author: neo-anderson
 license: MIT
 platforms: [macos]
 prerequisites:
-  commands: [osascript]
+  commands: [osascript, python3]
 metadata:
   hermes:
     tags: [Things, tasks, todo, macOS, Apple, AppleScript, Productivity]
   openclaw:
     emoji: "\U0001F4C5"
     requires:
-      bins: [osascript]
+      bins: [osascript, python3]
       os: [darwin]
 ---
 # Things 3 (AppleScript)
@@ -60,10 +60,10 @@ tell application "Things3"
 	set theStatus to get status of every to do of list "Today"
 end tell
 set AppleScript's text item delimiters to linefeed
-return (theNames as string) & "\n" & (theIds as string) & "\n" & (theStatus as string)
+return (theNames as string) & linefeed & "|||SECTION|||" & linefeed & (theIds as string) & linefeed & "|||SECTION|||" & linefeed & (theStatus as string)
 ```
 
-Parse in Python: lines[0:N]=names, [N:2N]=ids, [2N:3N]=status. `id` is Things' short UUID (e.g. `aB3cD5eF7gH9iJ2kL4mN`) — good cross-reference key.
+Split on `\n|||SECTION|||\n` in Python (also works for `every to do of tag "..."`). Never start a `&`-concatenated return expression with an integer (`count of ...`) — AppleScript coerces the whole expression into a comma-separated list instead of a string. `id` is Things' short UUID (e.g. `aB3cD5eF7gH9iJ2kL4mN`) — good cross-reference key.
 
 ## Built-in lists
 
@@ -79,13 +79,11 @@ to dos of project "Vacation in Rome"
 to dos of area "Family"
 first to do of list "Inbox"     -- first item in UI order
 
--- create (optionally `at beginning of/end of` a list, project, or area;
--- or plain `tell <container>` block)
+-- create (note: `tell project "..."` around `make` still lands in Inbox;
+-- set `project` explicitly afterwards to assign it to a project)
 set newToDo to make new to do with properties {name:"New to-do", due date:current date} ¬
 	at beginning of list "Today"
-tell project "Groceries"
-	set newToDo to make new to do with properties {name:"Buy bread"}
-end tell
+set project of newToDo to project "Groceries"
 
 -- set properties (bulk record at creation, or one at a time)
 set name of newToDo to "Renamed"
@@ -186,9 +184,18 @@ osascript -e 'tell application "Things3" to get name of first to do of list "Inb
 
 Complete Today's items older than a cutoff, then verify by re-counting `to dos of list "Today"`.
 
+## Helper scripts (`scripts/`)
+
+Prefer these bundled scripts over ad-hoc inline `osascript` for common operations:
+
+- `scripts/things_dump.py` — batch-dump `--list`, `--tag`, or `--project` (supports `--status open|completed|canceled|all`, `--counts`, `--json`).
+- `scripts/things_create.py` — create a to-do with `--name`, optional `--project`, `--tags`, `--notes`, explicitly assigning `project` and verifying placement.
+- `scripts/things_by_id.py` — `--action inspect|complete|cancel|delete` targeting exact `--id` (or `--ids-file`). Mutating actions default to a **dry-run** JSON preview unless `--yes` is passed: run without `--yes` first to show the user the exact items, then re-run with `--yes` after confirmation.
+
 ## Rules
 
-1. Always verify writes with a follow-up read (`get name of first to do of list "Inbox"`) before reporting success.
-2. Use batch `get ... of every ...` for anything over ~50 items.
-3. `schedule` for start dates / Upcoming; `due date` is the deadline.
-4. Deleting an item's `project`/`area` PROPERTY detaches; deleting the item trashes.
+1. Always verify writes with a follow-up read (`get name of first to do of list "Inbox"`, or `name of project of newToDo`) before reporting success.
+2. List `get name of every project` and `get name of every tag` before creating items from natural-language names — Things projects/tags often use emoji prefixes or underscores.
+3. Use batch `get ... of every ...` for anything over ~50 items.
+4. `schedule` for start dates / Upcoming; `due date` is the deadline.
+5. Deleting an item's `project`/`area` PROPERTY detaches; deleting the item trashes.
