@@ -5,6 +5,8 @@ version: 1.1.0
 author: neo-anderson
 license: MIT
 metadata:
+  hermes:
+    tags: [skills, audit, sanitization, security, privacy]
   openclaw:
     emoji: "🧼"
     requires:

@@ -9,6 +9,8 @@ metadata:
   hermes:
     tags: [notes, shorthand, expansion, routing, orchestration]
     related_skills: [bearcli, apple-notes, obsidian]
+  openclaw:
+    emoji: "🗒️"
 ---
 
 # Expand & File a Note
