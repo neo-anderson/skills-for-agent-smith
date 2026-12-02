@@ -49,7 +49,7 @@ EOF
 
 ## Performance rule (critical, measured on a ~6,000-item list)
 
-Never `repeat with x in <collection>` reading one property per element: each read is an IPC round-trip (18k reads > 180s). Instead batch-fetch whole properties with `get <prop> of every ...` — 6k items in ~0.9s.
+Never `repeat with x in <collection>` (even with a `whose` filter, e.g. `every to do whose status is open`): each read is an IPC round-trip and can **wedge Things 3**, requiring a force-quit. Always batch-fetch whole properties with `get <prop> of every ...` (6k items in ~0.9s), filter in Python, and only inspect/mutate exact IDs via `scripts/things_by_id.py`.
 
 Dump recipe (join per-property linefeed blocks by known count N; to-do names never contain newlines):
 
@@ -169,7 +169,7 @@ Notes accept links: a `file:///path` or web URL in `notes` becomes clickable in 
 
 ## Limits
 
-- Mac-only; if a feature isn't in the article above, AppleScript can't do it. Headings and checklists are NOT scriptable — suggest Apple Shortcuts for those.
+- Mac-only; if a feature isn't in the article above, AppleScript can't do it. Headings, checklists, and recurrence/repeat rules are NOT scriptable — adjust repeat rules in the Things UI (and use Apple Shortcuts for headings/checklists).
 - Things' full dictionary: Script Editor → File → Open Dictionary… → Things.
 - `delete` moves to-dos/projects to Trash (recoverable); `empty trash` is not.
 
@@ -191,6 +191,7 @@ Prefer these bundled scripts over ad-hoc inline `osascript` for common operation
 - `scripts/things_dump.py` — batch-dump `--list`, `--tag`, or `--project` (supports `--status open|completed|canceled|all`, `--counts`, `--json`).
 - `scripts/things_create.py` — create a to-do with `--name`, optional `--project`, `--tags`, `--notes`, explicitly assigning `project` and verifying placement.
 - `scripts/things_by_id.py` — `--action inspect|complete|cancel|delete` targeting exact `--id` (or `--ids-file`). Mutating actions default to a **dry-run** JSON preview unless `--yes` is passed: run without `--yes` first to show the user the exact items, then re-run with `--yes` after confirmation.
+- `scripts/things_recurring_audit.py` — batch-audits all open tasks (zero `repeat` loops) for duplicated titles and `Upcoming`/midnight-spawned recurring candidates, saving full IDs to `$TMPDIR/things_recurring_audit.json`.
 
 ## Rules
 
@@ -199,3 +200,6 @@ Prefer these bundled scripts over ad-hoc inline `osascript` for common operation
 3. Use batch `get ... of every ...` for anything over ~50 items.
 4. `schedule` for start dates / Upcoming; `due date` is the deadline.
 5. Deleting an item's `project`/`area` PROPERTY detaches; deleting the item trashes.
+6. Always preview deletes with `scripts/things_by_id.py --action delete` (dry-run) and get user confirmation before passing `--yes` — never delete by name alone when duplicate copies can exist.
+7. Repeating templates ignore `set status to completed` (or spawn a new instance): to deduplicate a repeating series, complete the spawned copies (typically `12:00:00 AM` creation time) and leave the template open; to retire a repeating series, `delete` the template.
+8. When the user asks for an audit/report script to inspect tasks themselves, write the script and return its path and command without executing it — running it floods context with private tasks they asked to review directly.
