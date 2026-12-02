@@ -7,6 +7,7 @@ Skills for Agent Smith & friends — from Mr Anderson. OS, app and utility progr
 | [`things3`](skills/things3) | Drive Things 3 on macOS via AppleScript: to-dos, projects, areas, tags | macOS + Things3 |
 | [`skill-data-sanitization`](skills/skill-data-sanitization) | Audit any agent skill for personal-data leakage and client-specific assumptions before sharing | python3 |
 | [`bearcli`](skills/bearcli) | Bear notes via **Shiny Frog's official BearCLI** bundled in Bear 2.8+ — not the third-party grizzly CLI OpenClaw's bundled skill uses | macOS + Bear 2.8+ |
+| [`expand-note-skill`](skills/expand-note-skill) | Expand a shorthand note and file it in the right app (Bear / Apple Notes / Obsidian), discovering tags and cross-links | Notes app + its skill (e.g. bearcli) |
 
 ## Install — Hermes users
 
