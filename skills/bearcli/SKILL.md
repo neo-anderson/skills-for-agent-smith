@@ -124,6 +124,7 @@ Supports tag scoping (Only tags / Exclude tags) in clients that expose it. Agent
 
 ## Procedure: editing an existing note
 
+0. **Snapshot before any modification.** Save a full copy of the note to `/tmp/<slug>_before_<id8>.md` (content via `cat`, plus `attachments list` metadata) before the first write. Never edit without this; it is the undo backup. Ask the user before deleting the snapshot.
 1. `search` / `show --title X` to resolve the note id. Completion: exactly one intended note.
 2. `cat <id> --format json` to read content and capture its `hash` **immediately before writing** — any intervening write invalidates it (`Note has changed since last read`).
 3. Prefer the narrowest mutation: `edit --find/--replace` beats `overwrite`; pass `--section` (address copied from `outline`) when the find text recurs.
