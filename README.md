@@ -61,7 +61,7 @@ cp -r ~/skills-for-agent-smith/skills/things3 ~/.openclaw/skills/
 skills/<skill-name>/SKILL.md    # the tap path Hermes scans by default
 ```
 
-Conventions: `name` frontmatter matches the folder; every skill here passes its own data-sanitization audit (no personal paths, harvested IDs, or tool-specific coupling in executable instructions; client metadata stays namespaced — `metadata.hermes` and `metadata.openclaw` coexist and are ignored by the other client).
+Conventions: `name` frontmatter matches the folder; every skill here passes its own data-sanitization audit (no personal paths, harvested IDs, or tool-specific coupling in executable instructions; client metadata stays namespaced — `metadata.hermes` and `metadata.openclaw` coexist and are ignored by the other client). **Before committing any skill or README change, re-run the `skill-data-sanitization` sweep on the skill's folder** and resolve or explicitly waive every hit.
 
 ## License
 
