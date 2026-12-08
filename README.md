@@ -9,6 +9,7 @@ Skills for Agent Smith & friends — from Mr Anderson. OS, app and utility progr
 | [`skill-data-sanitization`](skills/skill-data-sanitization) | Audit any agent skill for personal-data leakage and client-specific assumptions before sharing | python3 |
 | [`bearcli`](skills/bearcli) | Bear notes via **Shiny Frog's official BearCLI** bundled in Bear 2.8+ — not the third-party grizzly CLI OpenClaw's bundled skill uses | macOS + Bear 2.8+ |
 | [`expand-note-skill`](skills/expand-note-skill) | Expand a shorthand note and file it in the right app (Bear / Apple Notes / Obsidian), discovering tags and cross-links | Notes app + its skill (e.g. bearcli) |
+| [`youtube-metadata`](skills/youtube-metadata) | Grab YouTube page metadata (title, uploader, views, likes, duration, upload date) via yt-dlp, with a title-only flag | python3 + yt-dlp |
 
 > `apple-reminders` is built on the `apple-reminders` skill bundled with Hermes; it adds non-local-timezone handling and a bulk-audit pattern.
 
@@ -58,7 +59,8 @@ cp -r ~/skills-for-agent-smith/skills/things3 ~/.openclaw/skills/
 ## Repo layout
 
 ```
-skills/<skill-name>/SKILL.md    # the tap path Hermes scans by default
+skills/<skill-name>/SKILL.md       # the tap path Hermes scans by default
+skills/<skill-name>/scripts/       # optional bundled scripts the skill invokes
 ```
 
 Conventions: `name` frontmatter matches the folder; every skill here passes its own data-sanitization audit (no personal paths, harvested IDs, or tool-specific coupling in executable instructions; client metadata stays namespaced — `metadata.hermes` and `metadata.openclaw` coexist and are ignored by the other client). **Before committing any skill or README change, re-run the `skill-data-sanitization` sweep on the skill's folder** and resolve or explicitly waive every hit.
