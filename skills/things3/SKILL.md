@@ -1,7 +1,7 @@
 ---
 name: things3
 description: "Things 3 via AppleScript: todos, projects, areas, tags."
-version: 1.0.0
+version: 1.1.0
 author: neo-anderson
 license: MIT
 platforms: [macos]
@@ -95,9 +95,11 @@ set tag names of newToDo to "Home, Mac"
 delete to do named "To-do to remove"
 ```
 
-Properties: `name`, `notes`, `due date`, `start date`, `completion date`, `creation date`, `modification date`, `cancellation date`, `status` (open/completed/canceled), `tag names`, `area`, `project`, `id`, `to dos`, `tags`.
+Properties: `name`, `notes`, `due date`, `activation date`, `completion date`, `creation date`, `modification date`, `cancellation date`, `status` (open/completed/canceled), `tag names`, `area`, `project`, `id`, `to dos`, `tags`.
 
-**Gotcha:** `due date` = deadline only, not the start date. To put something in Upcoming with a start date use `schedule` (below).
+**Gotcha:** `due date` = deadline only, not the start date. There is NO `start date` property — the UI's start date is scriptable as `activation date` (referencing `start date` is a syntax error; confirmed against the app's sdef). To put something in Upcoming with a start date use `schedule` (below).
+
+**Gotcha:** `activation date` is empty for **recurring** to-dos — their schedule lives in the repeat rule (not scriptable), so a recurring task can sit in Upcoming with no stored date. Unset properties come back empty/`missing value`, never an error.
 
 ## Projects & areas
 
@@ -190,7 +192,7 @@ Prefer these bundled scripts over ad-hoc inline `osascript` for common operation
 
 - `scripts/things_dump.py` — batch-dump `--list`, `--tag`, or `--project` (supports `--status open|completed|canceled|all`, `--counts`, `--json`).
 - `scripts/things_create.py` — create a to-do with `--name`, optional `--project`, `--tags`, `--notes`, explicitly assigning `project` and verifying placement.
-- `scripts/things_by_id.py` — `--action inspect|complete|cancel|delete` targeting exact `--id` (or `--ids-file`). Mutating actions default to a **dry-run** JSON preview unless `--yes` is passed: run without `--yes` first to show the user the exact items, then re-run with `--yes` after confirmation.
+- `scripts/things_by_id.py` — `--action inspect|complete|cancel|delete` targeting exact `--id` (or `--ids-file`). `inspect` returns full metadata per to-do (name, status, project, area, tags, notes, all six dates; start date = `activation date`). Mutating actions default to a **dry-run** JSON preview unless `--yes` is passed: run without `--yes` first to show the user the exact items, then re-run with `--yes` after confirmation.
 - `scripts/things_recurring_audit.py` — batch-audits all open tasks (zero `repeat` loops) for duplicated titles and `Upcoming`/midnight-spawned recurring candidates, saving full IDs to `$TMPDIR/things_recurring_audit.json`.
 
 ## Rules
@@ -198,7 +200,7 @@ Prefer these bundled scripts over ad-hoc inline `osascript` for common operation
 1. Always verify writes with a follow-up read (`get name of first to do of list "Inbox"`, or `name of project of newToDo`) before reporting success.
 2. List `get name of every project` and `get name of every tag` before creating items from natural-language names — Things projects/tags often use emoji prefixes or underscores.
 3. Use batch `get ... of every ...` for anything over ~50 items.
-4. `schedule` for start dates / Upcoming; `due date` is the deadline.
+4. `schedule` for start dates / Upcoming; read the start date back as `activation date`; `due date` is the deadline.
 5. Deleting an item's `project`/`area` PROPERTY detaches; deleting the item trashes.
 6. Always preview deletes with `scripts/things_by_id.py --action delete` (dry-run) and get user confirmation before passing `--yes` — never delete by name alone when duplicate copies can exist.
 7. Repeating templates ignore `set status to completed` (or spawn a new instance): to deduplicate a repeating series, complete the spawned copies (typically `12:00:00 AM` creation time) and leave the template open; to retire a repeating series, `delete` the template.

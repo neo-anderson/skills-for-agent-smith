@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Inspect, complete, cancel, or delete Things 3 to-dos strictly by exact ID.
 
+inspect returns full metadata for each to-do: id, name, status, project, area,
+tags, notes, and all dates (due/start/completion/creation/modification/cancellation).
+
 Mutating actions (complete, cancel, delete) default to a dry-run preview unless --yes is passed,
 so you can show the exact items to the user for confirmation before executing.
 """
@@ -9,6 +12,57 @@ import argparse
 import json
 import subprocess
 import sys
+
+SEP = "|||FIELD|||"
+FIELDS = ["id", "name", "status", "project", "area", "tags", "notes",
+          "due date", "activation date", "completion date", "creation date",
+          "modification date", "cancellation date"]
+# NOTE: Things has no "start date" property — the UI's start date (Upcoming
+# scheduling) is scriptable as "activation date" (schedule's cocoa key).
+DATE_PROPS = ["due date", "activation date", "completion date",
+              "creation date", "modification date", "cancellation date"]
+
+# AppleScript handlers: esc() escapes backslash/CR/LF/tab so multi-line notes
+# survive the linefeed-delimited transport; fmtDate() renders dates as ISO-like
+# strings ("YYYY-MM-DD HH:MM:SS") or "" when unset.
+HANDLERS = r'''
+on esc(s)
+	set bs to character id 92
+	set AppleScript's text item delimiters to bs
+	set ps to text items of s
+	set AppleScript's text item delimiters to (bs & bs)
+	set s to ps as string
+	set AppleScript's text item delimiters to return
+	set ps to text items of s
+	set AppleScript's text item delimiters to "\\r"
+	set s to ps as string
+	set AppleScript's text item delimiters to linefeed
+	set ps to text items of s
+	set AppleScript's text item delimiters to "\\n"
+	set s to ps as string
+	set AppleScript's text item delimiters to tab
+	set ps to text items of s
+	set AppleScript's text item delimiters to "\\t"
+	set s to ps as string
+	set AppleScript's text item delimiters to ""
+	return s
+end esc
+
+on pad2(n)
+	set s to n as string
+	if the length of s < 2 then set s to "0" & s
+	return s
+end pad2
+
+on fmtDate(d)
+	if d is missing value then return ""
+	try
+		return (year of d as string) & "-" & my pad2(month of d as integer) & "-" & my pad2(day of d) & " " & my pad2(hours of d) & ":" & my pad2(minutes of d) & ":" & my pad2(seconds of d)
+	on error
+		return ""
+	end try
+end fmtDate
+'''
 
 
 def as_str(s: str) -> str:
@@ -22,37 +76,105 @@ def run_osascript(script: str) -> str:
     return res.stdout
 
 
+def id_block(tid: str) -> str:
+    q = as_str(tid)
+    sep_q = as_str(SEP)
+    lines = [
+        "\ttry",
+        f"\t\tset t to to do id {q}",
+        "\t\tset rec to {}",
+        f"\t\tset end of rec to {q}",
+        "\t\tset end of rec to (name of t)",
+        "\t\tset end of rec to (status of t as string)",
+        '\t\tset pName to ""',
+        "\t\ttry",
+        "\t\t\tset pName to name of project of t",
+        "\t\tend try",
+        "\t\tset end of rec to pName",
+        '\t\tset aName to ""',
+        "\t\ttry",
+        "\t\t\tset aName to name of area of t",
+        "\t\tend try",
+        "\t\tset end of rec to aName",
+        "\t\tset end of rec to (tag names of t)",
+        "\t\tset end of rec to my esc(notes of t)",
+    ]
+    for i, prop in enumerate(DATE_PROPS, start=1):
+        lines += [
+            f'\t\tset d{i} to ""',
+            "\t\ttry",
+            f"\t\t\tset d{i} to my fmtDate({prop} of t)",
+            "\t\tend try",
+            f"\t\tset end of rec to d{i}",
+        ]
+    lines += [
+        f"\t\tset AppleScript's text item delimiters to {sep_q}",
+        "\t\tset end of outList to (rec as string)",
+        "\t\tset AppleScript's text item delimiters to \"\"",
+        "\ton error errMsg",
+        # NOT_FOUND row built as a list (delimiters only apply to list coercion):
+        # id, name, status, project, area, tags, notes(err), 6 dates
+        "\t\tset errRec to {}",
+        f"\t\tset end of errRec to {q}",
+        "\t\tset end of errRec to \"NOT_FOUND\"",
+        "\t\tset end of errRec to \"\"",
+        "\t\tset end of errRec to \"\"",
+        "\t\tset end of errRec to \"\"",
+        "\t\tset end of errRec to \"\"",
+        "\t\tset end of errRec to my esc(errMsg)",
+        "\t\tset end of errRec to \"\"",
+        "\t\tset end of errRec to \"\"",
+        "\t\tset end of errRec to \"\"",
+        "\t\tset end of errRec to \"\"",
+        "\t\tset end of errRec to \"\"",
+        "\t\tset end of errRec to \"\"",
+        f"\t\tset AppleScript's text item delimiters to {sep_q}",
+        "\t\tset end of outList to (errRec as string)",
+        "\t\tset AppleScript's text item delimiters to \"\"",
+        "\tend try",
+    ]
+    return "\n".join(lines)
+
+
+def unescape_field(s: str) -> str:
+    out = []
+    i = 0
+    while i < len(s):
+        c = s[i]
+        if c == "\\" and i + 1 < len(s):
+            nxt = s[i + 1]
+            if nxt in "nrt\\":
+                out.append({"n": "\n", "r": "\r", "t": "\t", "\\": "\\"}[nxt])
+                i += 2
+                continue
+        out.append(c)
+        i += 1
+    return "".join(out)
+
+
 def inspect_ids(ids: list[str]) -> list[dict]:
-    sep = "|||FIELD|||"
     lines = ['tell application "Things3"', "\tset outList to {}"]
     for tid in ids:
-        lines.append(f"""\ttry
-\t\tset t to to do id {as_str(tid)}
-\t\tset pName to ""
-\t\ttry
-\t\t\tset pName to name of project of t
-\t\tend try
-\t\tset end of outList to ({as_str(tid)} & {as_str(sep)} & (name of t) & {as_str(sep)} & (status of t as string) & {as_str(sep)} & pName & {as_str(sep)} & (tag names of t))
-\ton error errMsg
-\t\tset end of outList to ({as_str(tid)} & {as_str(sep)} & "NOT_FOUND" & {as_str(sep)} & errMsg & {as_str(sep)} & "" & {as_str(sep)} & "")
-\tend try""")
+        lines.append(id_block(tid))
     lines.append("end tell")
     lines.append("set AppleScript's text item delimiters to linefeed")
     lines.append("return outList as string")
-    raw = run_osascript("\n".join(lines)).strip()
+    script = HANDLERS + "\n" + "\n".join(lines) + "\n"
+    raw = run_osascript(script).strip()
     results = []
     if not raw:
         return results
     for row in raw.split("\n"):
-        parts = row.split(sep)
-        if len(parts) == 5:
-            results.append({
-                "id": parts[0],
-                "name": parts[1],
-                "status": parts[2],
-                "project": parts[3],
-                "tags": parts[4],
-            })
+        parts = row.split(SEP)
+        if len(parts) != len(FIELDS):
+            continue
+        rec = dict(zip(FIELDS, parts))
+        if rec["name"] == "NOT_FOUND":
+            rec["error"] = unescape_field(rec["notes"])
+            rec["notes"] = ""
+        else:
+            rec["notes"] = unescape_field(rec["notes"])
+        results.append(rec)
     return results
 
 
