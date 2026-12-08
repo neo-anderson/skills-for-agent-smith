@@ -8,7 +8,7 @@ platforms: [macos, linux, windows]
 metadata:
   hermes:
     tags: [notes, shorthand, expansion, routing, orchestration]
-    related_skills: [bearcli, apple-notes, obsidian]
+    related_skills: [bearcli, apple-notes, obsidian, youtube-metadata]
   openclaw:
     emoji: "🗒️"
 ---
@@ -29,6 +29,8 @@ Turn a shorthand note into a complete note and file it in the user's chosen app.
 1. **Take a backup of the source notes in `/tmp` before any modification.** Copy the source note(s) to `/tmp/` (with a timestamped name) before expanding, merging, moving, or deleting anything. This is the diff/undo safety net — if a merge or move goes wrong you can restore the original. Re-read from the `/tmp` backup to verify or undo. Do not skip this step; it is the primary guard against irreversible data loss.
 
 2. **Expand the shorthand.** Fill in the missing details the user implied — dates, names, context, follow-ups. Keep the original meaning; add what's plausibly intended, flag what you guessed. Output the expanded draft to the user for confirmation before writing anything.
+
+2a. **Resolve link titles before filing.** For each link in the draft, resolve its actual title before writing: **YouTube links** — use the `youtube-metadata` skill (`--title` / `-t` flag on its script, one title per URL; never invent the title). **Other links** — fetch the page and use its real `<title>` (or `og:title`). Format as `[<resolved title>](<url>)`. If the note carries many links, spawn a subagent (if available) to resolve all titles while the main thread finishes structure/summary/tags; the subagent returns a URL → title map and the main thread applies it.
 
 3. **Check the target app is actually reachable before routing.** Gate on the app-specific CLI: run its version/health check (Bear: `/Applications/Bear.app/Contents/MacOS/bearcli --version`; Apple Notes: `memo` present; Obsidian: vault path resolves). A session that asks "where should this go?" while the user's chosen app is already installed wastes a round-trip — the user often has Bear/Obsidian ready and expects you to just proceed. If the CLI is missing, *then* ask whether to install/connect it. Do the health check as step 0, before step 1, and only fall back to the destination question when the check fails.
 

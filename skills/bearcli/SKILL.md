@@ -8,7 +8,7 @@ platforms: [macos]
 metadata:
   hermes:
     tags: [bear, notes, bearcli, macos, markdown, Apple]
-    related_skills: [obsidian]
+    related_skills: [obsidian, youtube-metadata]
   openclaw:
     emoji: "\U0001F43B"
     requires:
@@ -27,6 +27,16 @@ The MCP server (`bearcli mcp-server`) exists for MCP-only clients; agents should
 - User mentions Bear, Bear notes, or asks to read/search/create/edit their notes on this Mac.
 - Scripted note automation, cron digests, piping note content into other tools.
 - Don't use for: Obsidian vaults, Apple Notes, or remote/cloud note services.
+
+## Link titles
+
+When creating or refining a note that contains links, resolve each link's actual title before writing:
+
+- **YouTube links — use the `youtube-metadata` skill.** Run its `scripts/youtube_metadata.py` with the `--title`/`-t` flag (one title per URL). Never invent, guess, or truncate the title.
+- **Other links:** fetch the page and use its real `<title>` (or `og:title`) as the link text.
+- Format as `[<resolved title>](<url>)` — never a bare URL or a placeholder like `[video]`.
+- **Subagent pattern:** when a note has many links, spawn a subagent (if available in the client) to resolve all the link titles while the main thread works on the note's overall content (structure, summary, tags, related-note check). The subagent returns a URL → title map; the main thread applies it.
+- Resolve titles at the time you write, not from memory — pages change.
 
 ## Prerequisites
 
