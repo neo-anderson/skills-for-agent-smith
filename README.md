@@ -56,6 +56,18 @@ cp -r ~/skills-for-agent-smith/skills/things3 ~/.openclaw/skills/
 
 > Note: `openclaw skills install git:<owner>/<repo>` expects a single-skill repo (`SKILL.md` at the root) and there is no per-path git spec (verified on OpenClaw 2026.9.3) — that's why the extra-dirs/copy flows above are documented instead. Re-copy to update git-sourced skills; `openclaw skills update` only tracks ClawHub installs.
 
+## Install — any client (agent-agnostic)
+
+Any SKILL.md-aware client can use this repo: clone it once and point the client's skills directory at the `skills/` folder (the same pattern as the OpenClaw extra-dirs flow, generalized):
+
+```bash
+git clone https://github.com/neo-anderson/skills-for-agent-smith ~/skills-for-agent-smith
+```
+
+Then configure the client to load `~/skills-for-agent-smith/skills` as a skills root. Extra dirs load at lowest precedence, so your own workspace skills always override them.
+
+> Note: Hermes additionally supports a one-shot, clone-free install of a single skill via a raw URL — `hermes skills install https://raw.githubusercontent.com/neo-anderson/skills-for-agent-smith/main/skills/<skill-name>/SKILL.md`.
+
 ## Repo layout
 
 ```
