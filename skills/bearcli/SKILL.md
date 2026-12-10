@@ -36,6 +36,7 @@ When creating or refining a note that contains links, resolve each link's actual
 - **Other links:** fetch the page and use its real `<title>` (or `og:title`) as the link text.
 - Format as `[<resolved title>](<url>)` — never a bare URL or a placeholder like `[video]`.
 - **Subagent pattern:** when a note has many links, spawn a subagent (if available in the client) to resolve all the link titles while the main thread works on the note's overall content (structure, summary, tags, related-note check). The subagent returns a URL → title map; the main thread applies it.
+- **Internal `[[wikilinks]]:** resolve the target note's exact title programmatically — the first line of `bearcli cat <id>` (strip the leading `#`) or the `title` field from `create`'s JSON — and build the link from that string. Never retype it: titles differ by curly vs straight apostrophes and em-dash vs hyphen, and a retyped wikilink silently fails to resolve.
 - Resolve titles at the time you write, not from memory — pages change.
 
 ## Prerequisites
@@ -56,6 +57,8 @@ Gate check via `terminal` before anything else:
 ## How to Run
 
 Run everything through your agent's shell/terminal tool. Use `--format json` whenever output will be parsed; mutating commands are **silent on success** — check exit code, not output.
+
+**Temp files:** every `/tmp/<...>` path in this skill means the agent's designated scratch dir (`$TMPDIR`), never the system `/tmp` — the runtime designates and prunes it, and the system temp may be restricted.
 
 ## Quick Reference
 
@@ -132,6 +135,14 @@ bearcli attachments delete <id> --filename photo.jpg
 ```
 Supports tag scoping (Only tags / Exclude tags) in clients that expose it. Agents driving the CLI directly never need this.
 
+## Choosing the target note
+
+When the user names a note loosely ("the monitor note") and several notes match, resolve by subject specificity:
+
+- **Subject-specific content goes in the subject's own note.** A product/hardware note (e.g. "Alienware AW3926QW Monitor") is the home for that thing's settings, quirks, and history; a generic knowledge note (e.g. "Monitor") is for cross-subject reference only.
+- When you move content out of a note, leave a pointer behind: `Moved to [[Target Note]] — <one-line summary>.` The user's library also uses `> Moved from [[...]]` at the top of a note.
+- If two candidates are equally specific and you can't tell which the user means, ask — don't guess and force a rewrite.
+
 ## Procedure: editing an existing note
 
 0. **Snapshot before any modification.** Save a full copy of the note to `/tmp/<slug>_before_<id8>.md` (content via `cat`, plus `attachments list` metadata) before the first write. Never edit without this; it is the undo backup. Ask the user before deleting the snapshot.
@@ -168,6 +179,7 @@ Text terms, "exact phrases", negation, `#tag`, `!#tag`, `#*/tag` (any subtag), d
 - **Danger-pattern false positives:** some agent clients route command text through an approval/danger matcher before executing; risky-looking text *inside* a write payload (an updater command or `rm` usage mentioned in the note, say) can flag the whole invocation and stall it to timeout without applying the edit. Fix: write the payload to a file first, then pass it as `--insert-after "$(cat file)"` so the command line itself stays clean; always re-`cat` to confirm the write landed.
 - **`&` trips the foreground backgrounding guard:** a literal `&` in a command line (e.g. "Coloring & Painting", "$130") makes the terminal tool think you're backgrounding a process and refuses the foreground call. Write the body to a `/tmp/<slug>.md` file and pass it via `--content "$(cat /tmp/<slug>.md)"` — the `&` never reaches the command line. Same fix covers `[[wikilinks]]` getting mangled by shell history expansion when built inline.
 - **Use `[[wikilinks]]` for cross-note links:** cross-note links render as backlinks. Always prefer `See also: [[Note Title]] (<id>)` over the plain-text form. Build it in a `/tmp` file, not inline, so the `[[...]]` survives verbatim — then re-`cat` to confirm.
+- **Bear strips trailing newlines on save:** after an `overwrite`, a raw `diff` against your intended file reports a false mismatch ("No newline at end of file") and exits 1, which also breaks `&&` chains. Normalize both sides (`.rstrip("\n")`) before comparing.
 - `edit --find` matches literal text (it does not interpret `\n`/`\t` escapes like `--content` in `create`/`append` — use single-line matches or `overwrite` for multi-line edits).
 - Search queries starting with `-` (e.g. `- [ ]`) parse as flags — pass them via `--query "..."`.
 - Queries need quoting; `@` mods and `#` tags break unquoted in zsh/bash (`#` starts a comment, `@` is fine but be consistent — single-quote everything).
