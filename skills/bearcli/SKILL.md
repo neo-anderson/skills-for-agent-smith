@@ -62,6 +62,8 @@ Run everything through your agent's shell/terminal tool. Use `--format json` whe
 
 **Temp files:** every `/tmp/<...>` path in this skill means the agent's designated scratch dir (`$TMPDIR`), never the system `/tmp` — the runtime designates and prunes it, and the system temp may be restricted.
 
+**Note structure:** the title is the note's only H1 (`# Title`; `create` produces it from the title argument or the first heading line). Every top-level section in the body is an H2 (`## Section`) — never H1; nest subsections as H3+ beneath their H2.
+
 ## Quick Reference
 
 Identify notes by id (positional) or `--title "Exact Title"` (case-insensitive). Short id prefixes resolve for ACTIVE notes only — trashed/archived notes need the full UUID. Read commands accept `--format json|csv|tsv` and `--fields`; mutating commands print nothing, take no `--format`, and signal via exit code (`create` is the exception: it returns JSON).
