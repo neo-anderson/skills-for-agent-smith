@@ -1,7 +1,7 @@
 ---
 name: bearcli
 description: "Bear notes via Shiny Frog's official bearcli (Bear 2.8+)."
-version: 0.2.0
+version: 0.3.0
 author: neo-anderson
 license: MIT
 platforms: [macos]
@@ -147,6 +147,15 @@ When the user names a note loosely ("the monitor note") and several notes match,
 - When you move content out of a note, leave a pointer behind: `Moved to [[Target Note]] — <one-line summary>.` The user's library also uses `> Moved from [[...]]` at the top of a note.
 - If two candidates are equally specific and you can't tell which the user means, ask — don't guess and force a rewrite.
 
+## Capturing small insights — running notes
+
+For one-line observations the user wants to keep (clever names, quotes, findings) and expects more of the same kind, use ONE running list note, not a note per instance:
+
+- Title = the class ("Clever Software Names"), not the instance — the collection stays findable as it grows.
+- Entry = one self-contained bullet: `- **Subject** — context. Why it matters.`
+- New instance → `append` a bullet to the running note; only break out to a standalone note when the subject grows its own reference content.
+- When the user asks "how should I capture/record this," they want the PATTERN, not an execution or a research detour: answer in 2–3 lines (title / entry format / tags — tags per discover-before-you-tag), then apply it. No vendor lookups or page fetches before answering.
+
 ## Procedure: editing an existing note
 
 0. **Snapshot before any modification.** Save a full copy of the note to `/tmp/<slug>_before_<id8>.md` (content via `cat`, plus `attachments list` metadata) before the first write. Never edit without this; it is the undo backup. Ask the user before deleting the snapshot.
@@ -178,6 +187,7 @@ Text terms, "exact phrases", negation, `#tag`, `!#tag`, `#*/tag` (any subtag), d
 - **Silent writes:** success prints nothing; mutating commands (except `create`) reject `--format`. Exit code is the signal.
 - **Section addresses are literal heading lines** — `# Tasks` and `## Tasks` are different sections; a wrong address fails with "No section matched the address". Copy addresses from `outline`.
 - **Hash model (Bear 3.x):** `show` has no hash field; the write-guard hash is minted only by `cat --format json` (`{content, hash}`). Use it back-to-back — don't cache hashes across other writes.
+- **Build overwrite payloads from the FRESH cat, never from an earlier read.** The hash guard only covers the seconds between `cat` and `overwrite` — a payload assembled from content read in a previous turn/session passes the guard but silently flattens any edits the user made in between. Re-`cat` immediately before composing the new content, and diff the payload against that fresh read, not against memory.
 - **Attachment protection:** `edit`/`overwrite` refuse edits that would orphan attachments. Read the rejection message; use `--force` only after the user accepts it.
 - **Confirm before destructive/broad ops:** `trash`, `overwrite`, `tags rename/delete`, `attachments delete`, `edit --all`, `pin remove`, anything with `--force`.
 - **Danger-pattern false positives:** some agent clients route command text through an approval/danger matcher before executing; risky-looking text *inside* a write payload (an updater command or `rm` usage mentioned in the note, say) can flag the whole invocation and stall it to timeout without applying the edit. Fix: write the payload to a file first, then pass it as `--insert-after "$(cat file)"` so the command line itself stays clean; always re-`cat` to confirm the write landed.
