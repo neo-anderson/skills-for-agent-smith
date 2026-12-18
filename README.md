@@ -9,6 +9,7 @@ Skills for Agent Smith & friends — from Mr Anderson. OS, app and utility progr
 | [`skill-data-sanitization`](skills/skill-data-sanitization) | Audit any agent skill for personal-data leakage and client-specific assumptions before sharing | python3 |
 | [`bearcli`](skills/bearcli) | Bear notes via **Shiny Frog's official BearCLI** bundled in Bear 2.8+ — not the third-party grizzly CLI OpenClaw's bundled skill uses | macOS + Bear 2.8+ |
 | [`expand-note-skill`](skills/expand-note-skill) | Expand a shorthand note and file it in the right app (Bear / Apple Notes / Obsidian), discovering tags and cross-links | Notes app + its skill (e.g. bearcli) |
+| [`parallel-note-drafting`](skills/parallel-note-drafting) | Draft an atomic note from a completed thread: 3-angle subagent fan-out (story / reference / insights), parent review + merge, user gate, vault filing | Delegation tool + vault-authoring skill |
 | [`youtube-metadata`](skills/youtube-metadata) | Grab YouTube page metadata (title, uploader, views, likes, duration, upload date) via yt-dlp, with a title-only flag | python3 + yt-dlp |
 
 > `apple-reminders` is built on the `apple-reminders` skill bundled with Hermes; it adds non-local-timezone handling and a bulk-audit pattern.
